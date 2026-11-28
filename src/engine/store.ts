@@ -301,6 +301,10 @@ export function createStore() {
       return { ...st, imps: st.imps };
     },
 
+    /* ---- a student's level across the years ---- */
+    saveProgress: (o: unknown) => api("/api/progress", o),
+    progress: (sid?: string) => api("/api/progress" + (sid ? "?sid=" + encodeURIComponent(sid) : "")),
+
     /* ---- school staff ---- */
     schoolPage: (code: string) => api("/api/schools/" + encodeURIComponent(code)),
     parentCodes: (ids: string[]) => api("/api/parent-codes", { studentIds: ids }),

@@ -321,3 +321,8 @@ ul.plain{list-style:none;margin:8px 0 0;padding:0;columns:2 220px} ul.plain li{p
 #modal{z-index:60} #toast{z-index:70} /* windows always above any page banner */
 .mx-quote-key{margin:0;font-size:clamp(1.1rem,2.2vw,1.45rem);font-weight:600;line-height:1.7;color:#0e3f3c;border-inline-start:5px solid #c9962b;padding-inline-start:14px}
 .priv .pii,.priv select.pii{filter:none} /* names are always shown */
+/* a student's level across the years */
+.jbar{display:inline-flex;align-items:center;gap:8px;min-width:160px;width:100%} .jbar i{display:block;height:12px;border-radius:6px;background:var(--high)} .jbar i.low{background:var(--low)} .jbar i.mid{background:var(--mid)} .jbar i.high{background:var(--high)}
+.jbar{position:relative} .jbar b{font-size:.88rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.journey{display:grid;gap:8px} .jstep{display:grid;grid-template-columns:minmax(120px,170px) 1fr auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff} .jstep.live{border-color:var(--gold)} .jlab{font-weight:600;color:var(--brand)}
+@media (max-width:560px){.jstep{grid-template-columns:1fr}}
