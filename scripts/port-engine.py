@@ -309,6 +309,9 @@ sub("""<button class="btn sm ${S.ui.reveal ? "" : "ghost"}" data-act="reveal" ar
 sub("""  document.body.classList.toggle("priv", S.role === "teacher" && !S.ui.reveal && !peek);""", """  document.body.classList.remove("priv");""")
 sub("""فلا يظهر لأحد. الأسماء مموّهة حتى تضغطي «إظهار الأسماء».</p>""", """فلا يظهر لأحد.</p>""")
 sub("""<p class="muted">جولة من خمس خطوات تشرح الفكرة كاملة في نحو 90 ثانية، والأسماء مموّهة أثناءها.</p>""", """<p class="muted">جولة من خمس خطوات تشرح الفكرة كاملة في نحو 90 ثانية.</p>""")
+
+# 19. the national practice tests of the teacher's stage (Nafes / Qudurat / Tahsili) are offered as test types
+sub("""${["p1", "p2", "final"].map((k) => opt(k, TYPES[k], b.type)).join("")}""", """${testTypesFor().map((k) => opt(k, TYPES[k], b.type)).join("")}""")
 import glob, os
 # libraries are served by the site itself (works offline-tolerant, no third-party script host)
 code = code.replace("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/", "/vendor/")
