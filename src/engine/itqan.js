@@ -3313,19 +3313,39 @@ const arNorm = (s) => String(s || "").replace(/[ً-ْـ]/g, "").replace(/[أإآ
 const STOP = new Set(("في من على الى إلى عن مع او أو ثم التي الذي هذه هذا ذلك بين حول كل بعض ما لا ان أن كان يكون حسب خلال " +
   "مقارنه يقارن قارن تمييز يميز ميز انواع نوع مفهوم توضيح يوضح وصف يصف تحديد يحدد معرفه يعرف شرح يشرح اهميه مختلفه مختلف امثله مثال " +
   "واقع حياه تفسير يفسر استخدام يستخدم تطبيق يطبق ذكر يذكر تعرف يتعرف بيان يبين خصائص طريقه طرق عمليه عمليات دور تاثير علاقه العلاقه " +
-  "كيفيه كيف متعلقه اشكال شكل ثلاثه عدد يعدد مستخدما بعد قبل مصاحبه حدوث يحدث اثناء نتيجه نتائج مقصود المقصود تكوين تكون ربط يربط").split(" ").map(arNorm));
-const toks = (s) => arNorm(s).split(/[^ء-ي0-9]+/).map((w) => w.replace(/^(وال|بال|كال|فال|ال|و)/, "")).filter((w) => w.length >= 3 && !STOP.has(w));
-/** My skills that match an indicator, by shared words (a suggestion the teacher can see; nothing is changed). */
-function skillMatches(text, skills) {
-  const a = new Set(toks(text)); if (!a.size) return [];
-  return skills.map((s) => { const b = [...new Set(toks(s.name))]; const hit = b.filter((w) => a.has(w)).length; return { s, score: hit / Math.max(3, Math.min(a.size, b.length)) , hit }; })
-    .filter((x) => x.hit >= 2 && x.score >= 0.4).sort((x, y) => y.score - x.score).slice(0, 3).map((x) => x.s);
+  "كيفيه كيف متعلقه اشكال شكل ثلاثه عدد يعدد مستخدما بعد قبل مصاحبه حدوث يحدث اثناء نتيجه نتائج مقصود المقصود تكوين تكون ربط يربط " +
+  "بناء معلومات بيانات مرتبطه مرتبط تحليل يحلل ينظم تنظيم حركه مواقع موقع علميه علمي ظواهر ظاهره تصنيف يصنف مجموعات مجموعه تشابه").split(" ").map(arNorm));
+const stem = (w) => w.replace(/^(وال|بال|كال|فال|لل|ال|و)/, "").replace(/(ات|ان|ين|ون|يه|ه|ي)$/, "");
+const toks = (s) => arNorm(s).split(/[^ء-ي0-9]+/).map((w) => w.replace(/^(وال|بال|كال|فال|ال|و)/, "")).filter((w) => w.length >= 3 && !STOP.has(w)).map(stem).filter((w) => w.length >= 3);
+/** The science field of a skill's chapter, or of an indicator's domain (life / physical / earth and space). */
+const FIELD = [[/الحياة|الحي|الخلي|الوراث|المخلوق|النبات|الحيوان|جسم|البيئ|التكاثر|الجين/, "life"], [/الأرض|البراك|الزلاز|الصفائح|الفلك|الفضاء|الطقس|المناخ|الصخور|الكون|الشمس|القمر|الكواكب/, "earth"], [/الذر|الجدول|العناصر|المادة|المواد|الطاقة|الحركة|القو|الكهرب|المغناط|الضوء|الصوت|التفاعل|الفيزيائ|الكيميائ|الحرارة/, "phys"]];
+const fieldOf = (txt) => (FIELD.find(([rx]) => rx.test(String(txt || ""))) || [, ""])[1];
+/** A matcher for one set of indicators: rare shared words weigh more; in science a skill only matches its own field. */
+function makeMatcher(rows, subj) {
+  const all = rows.flatMap((o) => o.indicators.map((t) => ({ t, f: subj === "science" ? fieldOf(o.domain) : "" })));
+  const df = {}; all.forEach((x) => new Set(toks(x.t)).forEach((w) => (df[w] = (df[w] || 0) + 1)));
+  const N = all.length, idf = (w) => Math.log((N + 1) / ((df[w] || 0) + 1));
+  const sk = S.skills.map((s) => ({ s, w: [...new Set(toks(s.name))], f: subj === "science" ? fieldOf(s.ch) : "" }));
+  return (ind, field) => {
+    const a = new Set(toks(ind)); if (!a.size) return [];
+    return sk.filter((x) => subj !== "science" || (x.f && x.f === field)).map((x) => {
+      const sh = x.w.filter((w) => a.has(w)), score = sh.reduce((q, w) => q + idf(w), 0), rare = sh.some((w) => w.length >= 4 && (df[w] || 0) <= 4);
+      return { s: x.s, sh, score, ok: subj === "science" ? rare && score >= 3.4 : sh.length >= 2 && rare && score >= 6 };
+    }).filter((x) => x.ok).sort((p, q) => q.score - p.score).slice(0, 3).map((x) => x.s);
+  };
 }
 function skillMastery() {
   const out = {};
   testsSorted().filter((t) => t.results && Object.keys(t.results).length).slice().reverse().forEach((t) => groupStats(t).skills.forEach((o) => (out[o.id] = o.pct)));
   return out;
 }
+/** skill id -> student id -> mastery % (latest test that has the skill, after improvement). */
+function skillByStudent() {
+  const out = {};
+  testsSorted().filter((t) => t.results && Object.keys(t.results).length).slice().reverse().forEach((t) => Object.keys(t.results).forEach((sid) => { const x = studentStats(t, sid); if (x) x.skills.forEach((o) => ((out[o.id] = out[o.id] || {})[sid] = o.pct)); }));
+  return out;
+}
+const masteryLine = () => (S.settings.kpi && S.settings.kpi.crit) || 80;
 function vNafes() {
   const c = noutCtx(), data = noutLoad();
   const head = `<section class="card"><h2>${T("نواتج التعلم في نافس", "Nafes learning outcomes")}</h2>
@@ -3341,7 +3361,16 @@ function vNafes() {
     : T(`أنتِ تدرّسين <b>${c.myLabel}</b>. صفك يبني لاختبار نافس في <b>${NOUT_GRADE[c.target][0]}</b>. تظهر هنا نواتج ذلك الصف في مادتك، وما تم أخذه منها في مادتك هذا العام، حتى تكوني على بيّنة مما ستُختبر فيه طالباتك.`, `You teach <b>${c.myLabel}</b>. Your grade builds towards the Nafes test in <b>${NOUT_GRADE[c.target][1]}</b>. That grade's outcomes in your subject are here, with what your subject has covered this year, so you know what your students will be tested on.`);
   const subjects = c.tested ? [c.subj, ...Object.keys(NOUT_SUBJ).filter((k) => k !== c.subj)] : [c.subj];
   const pick = subjects.includes(S.ui.noutS) ? S.ui.noutS : c.subj, mine = pick === c.subj;
-  const rows = data.filter((o) => o.grade === c.target && o.subject === pick).map((o) => ({ ...o, _links: o.indicators.map((ind) => (mine ? skillMatches(ind, mySkills) : [])) }));
+  const match = mine ? makeMatcher(data.filter((o) => o.grade === c.target && o.subject === pick), pick) : null, manual = S.settings.nafesLinks || {};
+  const rows = data.filter((o) => o.grade === c.target && o.subject === pick).map((o) => ({ ...o, _links: o.indicators.map((ind, i) => { if (!mine) return []; const m = manual[indKey(o, i)]; return m ? m.map((id) => sk(id)).filter(Boolean) : match(ind, fieldOf(o.domain)); }) }));
+  const bySt = mine ? skillByStudent() : {}, line = masteryLine();
+  /** an indicator's mastery: each student's mean over its tested skills; who is below the mastery line */
+  const indStat = (o, i) => {
+    const ids = o._links[i].map((x) => x.id).filter((id) => bySt[id]); if (!ids.length) return null;
+    const per = {}; ids.forEach((id) => Object.entries(bySt[id]).forEach(([sid, p]) => (per[sid] = per[sid] || []).push(p)));
+    const vals = Object.entries(per).map(([sid, a]) => ({ sid, p: a.reduce((x, y) => x + y, 0) / a.length }));
+    return { mean: Math.round((vals.reduce((x, v) => x + v.p, 0) / vals.length) * 10) / 10, below: vals.filter((v) => v.p < line).sort((x, y) => x.p - y.p), n: vals.length };
+  };
   if (mine) { const autoKeys = []; rows.forEach((o) => o.indicators.forEach((_, i) => { if (o._links[i].some((sk1) => mast[sk1.id] != null)) autoKeys.push(indKey(o, i)); })); if (JSON.stringify(autoKeys) !== JSON.stringify(S.settings.nafesAuto || [])) { S.settings.nafesAuto = autoKeys; clearTimeout(noutSaveT); noutSaveT = setTimeout(() => guard(() => save.settings()), 1500); } }
   const showAll = c.tested || !mine || S.ui.noutAll;
   const total = rows.reduce((a, o) => a + o.indicators.length, 0), done = mine ? rows.reduce((a, o) => a + o.indicators.filter((_, i) => isCovered(o, i)).length, 0) : 0;
@@ -3349,7 +3378,10 @@ function vNafes() {
   const indRow = (o, i, ind) => {
     const k = indKey(o, i), auto = o._links[i].some((s) => mast[s.id] != null), on = !!cov[k];
     const prev = byKey[k] ? [...byKey[k]].sort().map((n) => `<span class="chip ok">${T("أُخذ في", "covered in")} ${gradeLabel(c.st, n)}</span>`).join("") : "";
-    return `<li class="nind ${on || auto ? "done" : ""}">${mine ? `<label class="chk"><input type="checkbox" data-chg="noutTick" data-k="${esc(k)}" ${on ? "checked" : ""}> </label>` : ""}<span>${esc(ind)}${prev ? `<span class="nlinks">${prev}</span>` : ""}${o._links[i].length ? `<span class="nlinks">${o._links[i].map((s) => `<span class="chip ${mast[s.id] == null ? "" : mast[s.id] >= 80 ? "ok" : mast[s.id] >= 50 ? "tm" : "bad"}" title="${T("مهارة من مهاراتك", "One of your skills")}">${esc(s.name)}${mast[s.id] != null ? ` · ${fmt(mast[s.id])}%` : ` · ${T("لم تُختبر", "not tested")}`}</span>`).join("")}</span>` : ""}</span></li>`;
+    const st1 = mine ? indStat(o, i) : null;
+    const stat = st1 ? `<span class="nstat"><span class="chip ${st1.mean >= line ? "ok" : st1.mean >= 50 ? "tm" : "bad"}">${T("إتقان المؤشر", "Indicator mastery")} ${fmt(st1.mean)}%</span>${st1.below.length ? `<details class="nbelow"><summary>${T(`لم يتقنّه ${st1.below.length} من ${st1.n} طالبة`, `${st1.below.length} of ${st1.n} students have not mastered it`)}</summary><ul class="plain">${st1.below.map((v) => { const s1 = stu(v.sid); return s1 ? `<li>${nm(s1)} <small class="muted">${esc(s1.cls)} · ${fmt(Math.round(v.p))}%</small></li>` : ""; }).join("")}</ul><button class="btn sm" data-act="noutTask" data-k="${esc(k)}">${T(`مهمة أدائية لهن حتى الإتقان (${st1.below.length})`, `Performance task for them until mastery (${st1.below.length})`)}</button></details>` : `<span class="chip ok">${T("أتقنته كل الطالبات", "All students mastered it")}</span>`}</span>` : "";
+    const linkBtn = mine ? `<button class="lnk" data-act="noutLink" data-k="${esc(k)}">${o._links[i].length ? T("تعديل الربط", "Edit link") : T("ربط مهارة", "Link a skill")}</button>` : "";
+    return `<li class="nind ${on || auto ? "done" : ""}">${mine ? `<label class="chk"><input type="checkbox" data-chg="noutTick" data-k="${esc(k)}" ${on ? "checked" : ""}> </label>` : ""}<span>${esc(ind)}${prev ? `<span class="nlinks">${prev}</span>` : ""}${o._links[i].length ? `<span class="nlinks">${o._links[i].map((s) => `<span class="chip ${mast[s.id] == null ? "" : mast[s.id] >= 80 ? "ok" : mast[s.id] >= 50 ? "tm" : "bad"}" title="${T("مهارة من مهاراتك", "One of your skills")}">${esc(s.name)}${mast[s.id] != null ? ` · ${fmt(mast[s.id])}%` : ` · ${T("لم تُختبر", "not tested")}`}</span>`).join("")}</span>` : ""}${stat}${linkBtn}</span></li>`;
   };
   const body = Object.entries(groups).map(([g, list]) => {
     const vis = list.map((o) => ({ o, idx: o.indicators.map((_, i) => i).filter((i) => showAll || isCovered(o, i)) })).filter((x) => x.idx.length);
@@ -3361,12 +3393,52 @@ function vNafes() {
   return head + `<p>${intro}</p>
     ${c.tested ? `<div class="row wrap">${subjects.map((k) => `<button class="btn sm ${k === pick ? "" : "ghost"}" data-act="noutS" data-k="${k}">${T(NOUT_SUBJ[k][0], NOUT_SUBJ[k][1])}${k === c.subj ? ` <small>(${T("مادتك", "your subject")})</small>` : ""}</button>`).join("")}</div>` : ""}
     ${mine ? `<div class="grid4"><div class="tile"><b>${done} / ${total}</b><span>${T("مؤشرًا تم أخذه", "indicators covered")}</span></div><div class="tile"><b>${total ? Math.round((done / total) * 100) : 0}%</b><span>${T("نسبة التغطية", "coverage")}</span></div><div class="tile"><b>${NOUT_GRADE[c.target][0]}</b><span>${T("صف الاختبار", "tested grade")}</span></div></div>
+      ${belowCard(rows, indStat)}
       ${stageBlock(c, before, byKey, rows)}
       <p class="muted small">${T("يُعدّ المؤشر مأخوذًا إذا علّمتِه، أو إذا ارتبط بمهارة من مهاراتك اختُبرت طالباتك فيها (يظهر اسمها تحته مع نسبة الإتقان). الربط اقتراح من تشابه الكلمات.", "An indicator counts as covered when you tick it, or when it matches one of your skills your students were tested on (shown under it with the mastery). The match is a suggestion based on shared words.")}</p>` : `<p class="note">${T("هذه نواتج مادة أخرى في صفك، للاطلاع. تتابع معلمتها ما تم أخذه منها.", "These are another subject's outcomes in your grade, for reference. Its teacher follows what has been covered.")}</p>`}
     ${!c.tested && mine ? `<div class="row wrap"><button class="btn sm ${S.ui.noutAll ? "ghost" : ""}" data-act="noutAll" data-v="0">${T("ما تم أخذه في مادتي", "What my subject covered")}</button><button class="btn sm ${S.ui.noutAll ? "" : "ghost"}" data-act="noutAll" data-v="1">${T(`كل نواتج ${NOUT_GRADE[c.target][0]}`, `All ${NOUT_GRADE[c.target][1]} outcomes`)}</button></div>` : ""}
     </section>
     <section class="card">${body || `<p class="muted">${T("لم يُؤخذ شيء بعد من هذه النواتج. علّمي المؤشرات التي غطّتها مادتك، أو اعرضي كل النواتج.", "Nothing covered yet. Tick the indicators your subject covered, or show all outcomes.")}</p>`}</section>`;
 }
+/** Students who have not mastered the covered indicators (below the mastery line), most first. */
+function belowCard(rows, indStat) {
+  const per = {}; let covered = 0, sum = 0;
+  rows.forEach((o) => o.indicators.forEach((_, i) => { const st = indStat(o, i); if (!st) return; covered++; sum += st.mean; st.below.forEach((v) => (per[v.sid] = per[v.sid] || []).push({ o, i, p: v.p })); }));
+  if (!covered) return `<p class="note">${T("لا يوجد بعد مؤشر مربوط بمهارة اختُبرت فيها طالباتك. اربطي مهاراتك بالمؤشرات من زر «ربط مهارة» تحت كل مؤشر، فتظهر نسبة الإتقان ومن لم يتقنّ.", "No indicator is linked yet to a skill your students were tested on. Link your skills with the “Link a skill” button under each indicator to see the mastery and who has not mastered it.")}</p>`;
+  const list = Object.entries(per).map(([sid, a]) => ({ s: stu(sid), a })).filter((x) => x.s).sort((x, y) => y.a.length - x.a.length);
+  return `<div class="nstage"><h3>${T("إتقان المؤشرات المأخوذة", "Mastery of the covered indicators")}</h3>
+    <div class="grid4"><div class="tile"><b>${covered}</b><span>${T("مؤشرًا مقيسًا بمهاراتك", "indicators measured by your skills")}</span></div><div class="tile"><b>${fmt(Math.round((sum / covered) * 10) / 10)}%</b><span>${T("متوسط إتقانها", "their mean mastery")}</span></div><div class="tile"><b class="${list.length ? "lowc" : ""}">${list.length}</b><span>${T(`طالبة لم تتقن مؤشرًا واحدًا على الأقل (أقل من ${masteryLine()}%)`, `students below ${masteryLine()}% in at least one indicator`)}</span></div></div>
+    ${list.length ? `<details class="nbelow"><summary>${T("الطالبات اللاتي لم يتقنّ", "Students who have not mastered")}</summary><div class="scroll"><table class="tbl"><thead><tr><th>${T("الطالبة", "Student")}</th><th>${T("الفصل", "Class")}</th><th>${T("مؤشرات لم تتقنها", "Indicators not mastered")}</th><th>${T("أضعفها", "Weakest")}</th></tr></thead><tbody>
+      ${list.slice(0, S.ui.noutBelowAll ? 999 : 30).map((x) => { const w = x.a.slice().sort((p, q) => p.p - q.p)[0]; return `<tr><td>${nm(x.s)}</td><td>${esc(x.s.cls)}</td><td class="num">${x.a.length}</td><td><small><bdi dir="ltr">${esc(w.o.code)}</bdi> · ${esc(w.o.indicators[w.i].slice(0, 70))}${w.o.indicators[w.i].length > 70 ? "…" : ""} · ${fmt(Math.round(w.p))}%</small></td></tr>`; }).join("")}
+    </tbody></table></div>${list.length > 30 && !S.ui.noutBelowAll ? `<button class="lnk" data-act="noutBelowAll">${T("عرض الكل", "Show all")} (${list.length})</button>` : ""}</details>` : ""}</div>`;
+}
+/** Remediation straight from an indicator: a performance task, in the indicator's skills, for the students below the line. */
+A.noutTask = (el) => {
+  const k = el.dataset.k, [code, i] = k.split("#"), o = (NOUT || []).find((x) => (x.id || x.code) === code); if (!o) return;
+  const manual = (S.settings.nafesLinks || {})[k], c = noutCtx();
+  const ids = (manual || makeMatcher((NOUT || []).filter((x) => x.grade === o.grade && x.subject === o.subject), o.subject)(o.indicators[+i], fieldOf(o.domain)).map((x) => x.id)).filter((id) => sk(id));
+  const bySt = skillByStudent(), line = masteryLine(), per = {};
+  ids.forEach((id) => Object.entries(bySt[id] || {}).forEach(([sid, p]) => (per[sid] = per[sid] || []).push(p)));
+  const below = Object.entries(per).filter(([, a]) => a.reduce((x, y) => x + y, 0) / a.length < line).map(([sid]) => sid);
+  if (!ids.length || !below.length) return toast(T("لا توجد طالبات دون الإتقان في هذا المؤشر.", "No student is below mastery in this indicator."));
+  const d0 = tsDefault(ids);
+  TSD = { kind: "picked", cls: "", group: 0, mastery: line, skills: ids, picked: below, allSkills: true, ...d0,
+    desc: d0.desc + "\n\n" + T(`مؤشر نافس (${NOUT_GRADE[c.target || o.grade][0]}): ${o.indicators[+i]}`, `Nafes indicator: ${o.indicators[+i]}`) };
+  modal(tsForm(), true);
+};
+A.noutBelowAll = () => { S.ui.noutBelowAll = true; render(); };
+/** The teacher links an indicator to her skills by hand (this replaces the automatic suggestion for that indicator). */
+A.noutLink = (el) => {
+  const k = el.dataset.k, cur = new Set(((S.settings.nafesLinks || {})[k]) || []), chs = [...new Set(S.skills.map((s) => s.ch))];
+  const [code, i] = k.split("#"), o = (NOUT || []).find((x) => (x.id || x.code) === code), ind = o ? o.indicators[+i] : "";
+  const auto = [...document.querySelectorAll(`[data-act="noutLink"][data-k="${CSS.escape(k)}"]`)].length && cur.size === 0 && !(S.settings.nafesLinks || {})[k];
+  modal(`<h3>${T("ربط المؤشر بمهاراتك", "Link the indicator to your skills")}</h3><p class="muted">${esc(ind)}</p>
+    <div class="nlinkpick">${chs.map((ch) => `<fieldset class="chips"><legend>${esc(ch)}</legend>${S.skills.filter((s) => s.ch === ch).map((s) => `<label><input type="checkbox" value="${esc(s.id)}" ${cur.has(s.id) ? "checked" : ""}> ${esc(s.name)}</label>`).join("")}</fieldset>`).join("")}</div>
+    ${auto ? `<p class="muted small">${T("هذا المؤشر مربوط الآن باقتراح تلقائي. الحفظ هنا يستبدل الاقتراح باختيارك.", "This indicator now has an automatic suggestion. Saving here replaces it with your choice.")}</p>` : ""}
+    <div class="row end"><button class="lnk" data-act="noutLinkAuto" data-k="${esc(k)}">${T("العودة إلى الاقتراح التلقائي", "Back to the automatic suggestion")}</button><button class="btn ghost" data-act="close">${T("إلغاء", "Cancel")}</button><button class="btn" data-act="noutLinkSave" data-k="${esc(k)}">${T("حفظ", "Save")}</button></div>`, true);
+};
+A.noutLinkSave = (el) => guard(async () => { const ids = [...document.querySelectorAll("#modal .nlinkpick input:checked")].map((x) => x.value); (S.settings.nafesLinks = S.settings.nafesLinks || {})[el.dataset.k] = ids; await save.settings(); A.close(); render(); }, T("حُفظ الربط.", "Link saved."));
+A.noutLinkAuto = (el) => guard(async () => { if (S.settings.nafesLinks) delete S.settings.nafesLinks[el.dataset.k]; await save.settings(); A.close(); render(); });
 /** Teachers of my subject and stage in my school, with what they covered (loaded once). */
 function noutMates() {
   if (S.noutMates !== undefined) return S.noutMates;
