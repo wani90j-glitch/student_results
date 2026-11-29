@@ -326,3 +326,12 @@ ul.plain{list-style:none;margin:8px 0 0;padding:0;columns:2 220px} ul.plain li{p
 .jbar{position:relative} .jbar b{font-size:.88rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .journey{display:grid;gap:8px} .jstep{display:grid;grid-template-columns:minmax(120px,170px) 1fr auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff} .jstep.live{border-color:var(--gold)} .jlab{font-weight:600;color:var(--brand)}
 @media (max-width:560px){.jstep{grid-template-columns:1fr}}
+/* the school's national results */
+.ndist{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:6px 0} .ndist span{display:grid;place-items:center;color:#fff;font-size:.82rem;min-width:0} .ndist span b{white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.nline{width:100%;height:auto;max-width:460px}
+.ndoms{display:grid;gap:8px} .ndom{display:grid;grid-template-columns:minmax(130px,220px) 1fr 60px;gap:10px;align-items:center} .nbar{height:14px;background:#eef2f0;border-radius:7px;overflow:hidden} .nbar i{display:block;height:100%;background:var(--high)} .nbar i.low{background:var(--low)} .nbar i.mid{background:var(--mid)} .ndom b{font-variant-numeric:tabular-nums}
+.ngrid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.nmine{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;background:#fbfcfb} .nmine h4{margin:0} ul.nsk{columns:1} .nsk li{display:grid;grid-template-columns:30px 1fr minmax(150px,240px);gap:8px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--line)} .nsk{columns:1}
+.nsec{margin:6px 0 0;color:var(--brand)} .nwrap{display:flex;flex-direction:column;gap:14px}
+.lvl{display:inline-block;min-width:22px;text-align:center;border-radius:6px;background:var(--mint);color:var(--brand);font-weight:700;font-size:.8rem} .lvl.A{background:#e3ecfb;color:#274b8f} .lvl.R{background:#f2e6fa;color:#6a2f8f}
+@media (max-width:560px){.ndom{grid-template-columns:1fr 60px}.ndom .nbar{grid-column:1/-1;grid-row:2}.nsk li{grid-template-columns:auto 1fr}.nsk li .jbar{grid-column:1/-1}}

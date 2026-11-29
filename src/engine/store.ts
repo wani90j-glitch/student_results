@@ -301,6 +301,11 @@ export function createStore() {
       return { ...st, imps: st.imps };
     },
 
+    /* ---- the school's official national results ---- */
+    national: () => api("/api/national"),
+    saveNational: (o: unknown) => api("/api/national", o),
+    async deleteNational(id: string) { const r = await fetch("/api/national?id=" + encodeURIComponent(id), { method: "DELETE" }); if (!r.ok) throw new Error("delete"); },
+
     /* ---- a student's level across the years ---- */
     saveProgress: (o: unknown) => api("/api/progress", o),
     progress: (sid?: string) => api("/api/progress" + (sid ? "?sid=" + encodeURIComponent(sid) : "")),
