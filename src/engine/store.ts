@@ -82,7 +82,7 @@ export function createStore() {
     const q = (t: string, cols = "*") => allRows(sb, t, {}, cols).catch(() => []);
     const [school, teachers, subjects, classes, students, skills, tests, test_results, rounds, items, behavior_events, acks, notes] = await Promise.all([
       sb.from("schools").select("*").eq("id", mem.school_id).single().then((r: any) => r.data),
-      q("teachers", "id, school_id, display_name, subject, grade"), q("subjects"), q("classes"), q("students", "id, school_id, teacher_id, class_id, seat_no, name, stars, sort, has_pin"),
+      q("teachers", "id, school_id, display_name, subject, grade, settings"), q("subjects"), q("classes"), q("students", "id, school_id, teacher_id, class_id, seat_no, name, stars, sort, has_pin"),
       q("skills"), q("tests"), q("test_results"), q("improvement_rounds"), q("improvement_items"), q("behavior_events"), q("acks"), q("notes"),
     ]);
     const st = rowsToState({ school, teacher: { id: "", school_id: mem.school_id, display_name: "" }, subjects, classes, students, skills, questions: [], qimg: [], tests, test_results, improvement_rounds: rounds, improvement_items: items, sheets: [], sends: [], perf_tasks: [], task_submissions: [], acks, notes, behavior_events, class_groups: [] } as any);
@@ -90,7 +90,7 @@ export function createStore() {
     const cls = new Map(classes.map((c: any) => [c.id, c.teacher_id]));
     st.roster.forEach((s: S) => { const r: any = students.find((x: any) => x.id === s.id); s._teacher = r?.teacher_id || cls.get(r?.class_id); });
     Object.values(st.tests).forEach((t: any) => { const r: any = tests.find((x: any) => x.id === t.id); t._teacher = r?.teacher_id; t._subject = (tname.get(r?.teacher_id) as any)?.subject || ""; });
-    state = { ...st, staff: { role: mem.role, school: mem.schools, schoolId: mem.school_id }, teachers: teachers.map((t: any) => ({ id: t.id, name: t.display_name, subject: t.subject || "", grade: t.grade || "" })) };
+    state = { ...st, staff: { role: mem.role, school: mem.schools, schoolId: mem.school_id }, teachers: teachers.map((t: any) => { const st = t.settings || {}; return { id: t.id, name: t.display_name, subject: t.subject || "", grade: t.grade || "", settings: { core: st.core || null, stage: st.stage || null, gradeNo: st.gradeNo || null, domMap: st.domMap || null } }; }) };
     return state;
   }
 

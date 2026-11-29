@@ -5,12 +5,12 @@
 /** Arabic or English text for the new pages (the older pages use the EN dictionary). */
 const T = (ar, en) => (S.lang === "en" ? en : ar);
 const SROLE = {
-  principal: { t: "مديرة المدرسة", te: "School principal", d: "صورة شاملة للمدرسة: الإتقان، والمعلمات، والإنذار المبكر، والسلوك، وأولياء الأمور.", de: "The whole school at a glance: mastery, teachers, early warning, behaviour and parents.", tabs: ["overview", "national", "academic", "warning", "behavior", "parents", "staff"] },
-  academic_deputy: { t: "الوكيلة التعليمية", te: "Academic deputy", d: "نتائج الاختبارات، والمهارات الأضعف، واختبارات التحسين، والإنذار المبكر.", de: "Test results, weakest skills, improvement tests and early warning.", tabs: ["overview", "national", "academic", "warning", "parents"] },
+  principal: { t: "مديرة المدرسة", te: "School principal", d: "صورة شاملة للمدرسة: الإتقان، والمعلمات، والإنذار المبكر، والسلوك، وأولياء الأمور.", de: "The whole school at a glance: mastery, teachers, early warning, behaviour and parents.", tabs: ["overview", "national", "natwarn", "academic", "warning", "behavior", "parents", "staff"] },
+  academic_deputy: { t: "الوكيلة التعليمية", te: "Academic deputy", d: "نتائج الاختبارات، والمهارات الأضعف، واختبارات التحسين، والإنذار المبكر.", de: "Test results, weakest skills, improvement tests and early warning.", tabs: ["overview", "national", "natwarn", "academic", "warning", "parents"] },
   student_deputy: { t: "الوكيلة الطلابية", te: "Student affairs deputy", d: "السلوك والانضباط، والتواصل مع أولياء الأمور، ورموز دخولهم.", de: "Behaviour and discipline, contact with parents, and their sign-in codes.", tabs: ["overview", "national", "behavior", "parents"] },
-  counselor: { t: "الموجهة الطلابية", te: "Student counsellor", d: "الطالبات اللاتي يحتجن متابعة، وأسباب ذلك، والسلوك، وتواصل أولياء الأمور.", de: "Students who need follow-up and why, behaviour, and parents' contact.", tabs: ["overview", "national", "warning", "behavior", "parents"] },
+  counselor: { t: "الموجهة الطلابية", te: "Student counsellor", d: "الطالبات اللاتي يحتجن متابعة، وأسباب ذلك، والسلوك، وتواصل أولياء الأمور.", de: "Students who need follow-up and why, behaviour, and parents' contact.", tabs: ["overview", "national", "natwarn", "warning", "behavior", "parents"] },
 };
-const STAB = { overview: ["نظرة عامة", "Overview"], academic: ["التحصيل والإتقان", "Achievement and mastery"], warning: ["الإنذار المبكر", "Early warning"], behavior: ["السلوك", "Behaviour"], parents: ["أولياء الأمور", "Parents"], staff: ["منسوبات المدرسة", "School staff"], national: ["النتائج الوطنية", "National results"] };
+const STAB = { overview: ["نظرة عامة", "Overview"], academic: ["التحصيل والإتقان", "Achievement and mastery"], warning: ["الإنذار المبكر", "Early warning"], behavior: ["السلوك", "Behaviour"], parents: ["أولياء الأمور", "Parents"], staff: ["منسوبات المدرسة", "School staff"], national: ["النتائج الوطنية", "National results"], natwarn: ["الإنذار قبل الاختبارات الوطنية", "National-test early warning"] };
 const rT = (R) => T(R.t, R.te), rD = (R) => T(R.d, R.de), tabT = (k) => T(STAB[k][0], STAB[k][1]);
 const SICON = {
   teacher: '<path d="M4 19V6a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2Zm0 0a2 2 0 0 1 2-2h12"/><path d="M9 8h6M9 11h4"/>',
@@ -172,7 +172,7 @@ function renderStaff() {
   ${S.loadError ? `<div class="note bad">${esc(S.loadError)}</div>` : ""}
   ${Store.demoStaff ? `<div class="note demo"><span>${T("<b>نسخة تجريبية.</b> تعرض اللوحة بيانات معلمة واحدة انضمت إلى المدرسة. في الموقع الحقيقي تظهر هنا كل معلمة تنضم.", "<b>Demo.</b> This dashboard shows one teacher who joined the school. On the real site every teacher who joins appears here.")}</span></div>` : ""}
   <div class="note">${T("لوحة للاطلاع فقط: لا تغيّر الدرجات ولا بيانات المعلمات. ولا تظهر فيها إلا بيانات المعلمات اللاتي انضممن إلى المدرسة.", "Read-only dashboard: it never changes marks or teachers' data, and shows only teachers who joined the school.")}</div>
-  <main id="view">${({ overview: stOverview, national: stNational, academic: stAcademic, warning: stWarning, behavior: stBehavior, parents: stParents, staff: stStaff }[tab])()}</main>`;
+  <main id="view">${({ overview: stOverview, national: stNational, natwarn: stNatWarn, academic: stAcademic, warning: stWarning, behavior: stBehavior, parents: stParents, staff: stStaff }[tab])()}</main>`;
   document.body.classList.remove("priv");
   document.body.classList.add("staff");
   applyLang(app);
