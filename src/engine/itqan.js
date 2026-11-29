@@ -3398,6 +3398,7 @@ function vNafes() {
     ${c.tested ? `<div class="row wrap">${subjects.map((k) => `<button class="btn sm ${k === pick ? "" : "ghost"}" data-act="noutS" data-k="${k}">${T(NOUT_SUBJ[k][0], NOUT_SUBJ[k][1])}${k === c.subj ? ` <small>(${T("مادتك", "your subject")})</small>` : ""}</button>`).join("")}</div>` : ""}
     ${mine ? `<div class="grid4"><div class="tile"><b>${done} / ${total}</b><span>${T("مؤشرًا تم أخذه", "indicators covered")}</span></div><div class="tile"><b>${total ? Math.round((done / total) * 100) : 0}%</b><span>${T("نسبة التغطية", "coverage")}</span></div><div class="tile"><b>${NOUT_GRADE[c.target][0]}</b><span>${T("صف الاختبار", "tested grade")}</span></div></div>
       ${belowCard(rows, indStat)}
+      ${c.st !== "secondary" && gradeNoOf() > 1 ? stageTrack(rows, indStat) : ""}
       ${stageBlock(c, before, byKey, rows)}
       <p class="muted small">${T("يُعدّ المؤشر مأخوذًا إذا علّمتِه، أو إذا ارتبط بمهارة من مهاراتك اختُبرت طالباتك فيها (يظهر اسمها تحته مع نسبة الإتقان). الربط اقتراح من تشابه الكلمات.", "An indicator counts as covered when you tick it, or when it matches one of your skills your students were tested on (shown under it with the mastery). The match is a suggestion based on shared words.")}</p>` : `<p class="note">${T("هذه نواتج مادة أخرى في صفك، للاطلاع. تتابع معلمتها ما تم أخذه منها.", "These are another subject's outcomes in your grade, for reference. Its teacher follows what has been covered.")}</p>`}
     ${!c.tested && mine ? `<div class="row wrap"><button class="btn sm ${S.ui.noutAll ? "ghost" : ""}" data-act="noutAll" data-v="0">${T("ما تم أخذه في مادتي", "What my subject covered")}</button><button class="btn sm ${S.ui.noutAll ? "" : "ghost"}" data-act="noutAll" data-v="1">${T(`كل نواتج ${NOUT_GRADE[c.target][0]}`, `All ${NOUT_GRADE[c.target][1]} outcomes`)}</button></div>` : ""}
@@ -3421,6 +3422,40 @@ function belowCard(rows, indStat) {
       ${filt.map((x) => `<tr><td>${nm(x.s)}</td><td>${esc(x.s.cls)}</td>${meas.map((m) => cell(m.st.per[x.s.id])).join("")}<td class="num"><b>${fmt(Math.round(x.mean))}%</b></td><td class="num okc">${x.ok}</td><td class="num ${x.no ? "lowc" : ""}">${x.no}</td></tr>`).join("")}
     </tbody></table></div>
     <p class="muted small">${T(`أخضر: متقنة (${line}% فأكثر) · أصفر: 50% إلى أقل من ${line}% · أحمر: أقل من 50%. مرّري المؤشر على رمز العمود لقراءة نصه.`, `Green: mastered (${line}%+) · yellow: 50% to under ${line}% · red: under 50%. Hover a column code to read the indicator.`)}</p></div>`;
+}
+/** Each student's mastery in every measured Nafes indicator of my subject (for the saved year record). */
+async function noutPerStudent() {
+  if (!NOUT) { try { const m = await import("@/data/nafes-outcomes.json"); NOUT = m.default || m; } catch (e) { return {}; } }
+  const c = noutCtx(); if (!c.subj || !c.target) return {};
+  const rows0 = NOUT.filter((o) => o.grade === c.target && o.subject === c.subj), match = makeMatcher(rows0, c.subj), manual = S.settings.nafesLinks || {}, bySt = skillByStudent(), out = {};
+  rows0.forEach((o) => o.indicators.forEach((t, i) => {
+    const k = indKey(o, i), ids = (manual[k] || match(t, fieldOf(o.domain)).map((x) => x.id)).filter((id) => bySt[id]); if (!ids.length) return;
+    const per = {}; ids.forEach((id) => Object.entries(bySt[id]).forEach(([sid, p]) => (per[sid] = per[sid] || []).push(p)));
+    Object.entries(per).forEach(([sid, a]) => ((out[sid] = out[sid] || {})[k] = Math.round((a.reduce((x, y) => x + y, 0) / a.length) * 10) / 10));
+  }));
+  return out;
+}
+/** Following the students through the stage: their Nafes-indicator mastery in each grade (saved records + this year). */
+function stageTrack(rows, indStat) {
+  const c = noutCtx(), line = masteryLine(), hist = histLoad(), subj = coreOf(), g = gradeNoOf();
+  if (hist == null) return `<div class="nstage"><p class="muted">${T("جارٍ تحميل سجل المرحلة…", "Loading the stage record…")}</p></div>`;
+  const grades = Array.from({ length: g }, (_, i) => i + 1);
+  // this year, live
+  const now = {}; rows.forEach((o) => o.indicators.forEach((_, i) => { const st = indStat(o, i); if (!st) return; Object.entries(st.per).forEach(([sid, p]) => ((now[sid] = now[sid] || {})[indKey(o, i)] = p)); }));
+  const past = {}; hist.filter((r) => r.subject === subj && r.stage === c.st && r.grade_no < g).forEach((r) => ((past[r.sid] = past[r.sid] || {})[r.grade_no] = r));
+  const sum = (m) => { const v = Object.values(m || {}); return v.length ? { mean: v.reduce((a, b) => a + b, 0) / v.length, no: v.filter((x) => x < line).length, n: v.length } : null; };
+  const sids = [...new Set([...Object.keys(now), ...Object.keys(past)])].map(stu).filter(Boolean).sort((a, b) => arSort(a.cls, b.cls) || (a.no || 0) - (b.no || 0));
+  const anyPast = Object.keys(past).length;
+  const cell = (x) => (!x ? `<td class="num muted">—</td>` : `<td class="num"><span class="chip ${x.mean >= line ? "ok" : x.mean >= 50 ? "tm" : "bad"}">${fmt(Math.round(x.mean))}%</span>${x.no ? `<small class="muted"> · ${T("لم تتقن", "not yet")} ${x.no}</small>` : ""}</td>`);
+  const rowsHtml = sids.map((s) => {
+    const per = grades.map((n) => (n === g ? sum(now[s.id]) : past[s.id] && past[s.id][n] ? (Object.keys(past[s.id][n].indicators || {}).length ? sum(past[s.id][n].indicators) : { mean: +past[s.id][n].mastery, no: 0, n: 0 }) : null));
+    const have = per.filter(Boolean), d = have.length >= 2 ? Math.round(have[have.length - 1].mean - have[0].mean) : null;
+    return `<tr><td>${nm(s)}</td><td>${esc(s.cls)}</td>${per.map(cell).join("")}<td class="num">${d == null ? "—" : `<b class="${d >= 0 ? "okc" : "lowc"}" dir="ltr">${d >= 0 ? "+" : ""}${d}</b>`}</td></tr>`;
+  });
+  return `<div class="nstage"><h3>${T("تتبع الطالبات عبر المرحلة", "Following the students through the stage")}</h3>
+    <p class="muted small">${T(`إتقان كل طالبة في مؤشرات نافس المقيسة في كل صف من صفوف المرحلة حتى ${NOUT_GRADE[c.target][0]}. الصفوف السابقة من سجل المستوى الذي تحفظه معلماتها في نهاية كل سنة (مع إتقان المؤشرات)، وهذا الصف من نتائجك الآن.`, `Each student's mastery in the measured Nafes indicators in every grade of the stage up to ${NOUT_GRADE[c.target][1]}. Earlier grades come from the level record her teachers save at the end of each year (with the indicators); this grade is live.`)}</p>
+    ${!anyPast ? `<p class="note">${T("لا يوجد سجل لصفوف سابقة بعد. حين تحفظ معلمة كل صف «مستوى طالباتي لهذه السنة» في نهاية العام، يمتلئ هذا الجدول سنة بعد سنة. احفظي مستوى طالباتك أنتِ أيضًا من «الرئيسية» حتى تجده معلمة الصف التالي.", "No record of earlier grades yet. When each grade's teacher saves “my students' level for this year” at the end of the year, this table fills year after year. Save your students' level too (Home page) so the next grade's teacher finds it.")}</p>` : ""}
+    <div class="scroll nmatrix"><table class="tbl"><thead><tr><th>${T("الطالبة", "Student")}</th><th>${T("الفصل", "Class")}</th>${grades.map((n) => `<th>${gradeLabel(c.st, n)}${n === g ? `<small>${T("هذه السنة", "this year")}</small>` : ""}</th>`).join("")}<th>${T("التغير", "Change")}</th></tr></thead><tbody>${rowsHtml.join("")}</tbody></table></div></div>`;
 }
 A.noutOnly = (el) => { S.ui.noutOnly = el.dataset.k; render(); };
 A.noutXlsx = () => guard(async () => {
@@ -3703,6 +3738,7 @@ function yearLevels() {
 }
 A.progSave = () => guard(async () => {
   const rows = yearLevels(); if (!rows.length) throw { message: T("لا توجد نتائج اختبارات لهذه السنة بعد.", "No test results this year yet.") };
+  const ind = await noutPerStudent().catch(() => ({})); rows.forEach((r) => { if (ind[r.sid]) r.indicators = ind[r.sid]; });
   const r = await Store.saveProgress({ year: S.settings.year, stage: stageOf(), grade: gradeNoOf(), subject: coreOf(), rows });
   S.hist = null; render();
   if (Store.publicStats) Store.publicStats().then((p) => { if (p) S.pub = p; }).catch(() => {});

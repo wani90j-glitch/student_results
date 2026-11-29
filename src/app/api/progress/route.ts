@@ -10,7 +10,14 @@ import { fail, json } from "@/lib/server/http";
 
 const STAGE: Record<string, number> = { primary: 6, intermediate: 3, secondary: 3 };
 const num = (v: unknown) => { const n = Math.round(Number(v) * 10) / 10; return v != null && Number.isFinite(n) && n >= 0 && n <= 100 ? n : null; };
-const cols = "pin_lookup, year, stage, grade_no, subject, mastery, mastery0, levels, tests, teacher_id, updated_at";
+const cols = "pin_lookup, year, stage, grade_no, subject, mastery, mastery0, levels, indicators, tests, teacher_id, updated_at";
+/** Nafes indicator keys ("<outcome id>#<indicator index>") with a percentage; at most 600 per student. */
+function cleanIndicators(v: unknown) {
+  const out: Record<string, number> = {};
+  if (!v || typeof v !== "object") return out;
+  for (const [k, x] of Object.entries(v as Record<string, unknown>).slice(0, 600)) { const n = num(x); if (/^[0-9~-]{5,24}#\d{1,2}$/.test(k) && n != null) out[k] = n; }
+  return out;
+}
 
 export async function POST(req: Request) {
   const c = await caller();
@@ -31,7 +38,7 @@ export async function POST(req: Request) {
     if (!pin || m == null) return null;
     const lv: Record<string, number> = {};
     ["K", "A", "R"].forEach((k) => { const v = num(r.levels?.[k]); if (v != null) lv[k] = v; });
-    return { pin_lookup: pin, school_id: me.school_id, teacher_id: me.id, year, stage, grade_no: grade, subject, mastery: m, mastery0: num(r.mastery0), levels: lv, tests: Math.max(1, Math.trunc(+r.tests || 1)), updated_at: new Date().toISOString() };
+    return { pin_lookup: pin, school_id: me.school_id, teacher_id: me.id, year, stage, grade_no: grade, subject, mastery: m, mastery0: num(r.mastery0), levels: lv, indicators: cleanIndicators(r.indicators), tests: Math.max(1, Math.trunc(+r.tests || 1)), updated_at: new Date().toISOString() };
   }).filter(Boolean);
   for (let i = 0; i < up.length; i += 400) {
     const { error } = await admin.from("student_progress").upsert(up.slice(i, i + 400), { onConflict: "pin_lookup,year,stage,grade_no,subject,teacher_id" });

@@ -59,6 +59,7 @@ function yearLevels() {
 }
 A.progSave = () => guard(async () => {
   const rows = yearLevels(); if (!rows.length) throw { message: T("لا توجد نتائج اختبارات لهذه السنة بعد.", "No test results this year yet.") };
+  const ind = await noutPerStudent().catch(() => ({})); rows.forEach((r) => { if (ind[r.sid]) r.indicators = ind[r.sid]; });
   const r = await Store.saveProgress({ year: S.settings.year, stage: stageOf(), grade: gradeNoOf(), subject: coreOf(), rows });
   S.hist = null; render();
   if (Store.publicStats) Store.publicStats().then((p) => { if (p) S.pub = p; }).catch(() => {});
