@@ -340,3 +340,4 @@ ul.plain{list-style:none;margin:8px 0 0;padding:0;columns:2 220px} ul.plain li{p
 .nouttext{font-weight:600;color:var(--brand);margin:0 0 6px} .ninds{margin:0;padding-inline-start:20px;display:grid;gap:4px} .nind{display:flex;gap:6px;align-items:flex-start;line-height:1.7} .nind.done>span{color:#1e6b47} .nind.done::marker{color:var(--high)}
 .nlinks{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px} .nlinks .chip{font-size:.74rem}
 @media (max-width:560px){.nrow{grid-template-columns:1fr}}
+.nstage{border:1px dashed var(--gold);border-radius:12px;padding:10px 14px;background:#fffdf7} .nstage h3{margin-top:0}

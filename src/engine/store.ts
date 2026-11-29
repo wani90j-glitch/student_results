@@ -301,6 +301,9 @@ export function createStore() {
       return { ...st, imps: st.imps };
     },
 
+    /* ---- Nafes indicators covered by the other teachers of my subject and stage ---- */
+    nafesCoverage: () => api("/api/nafes-coverage"),
+
     /* ---- the school's official national results ---- */
     national: () => api("/api/national"),
     saveNational: (o: unknown) => api("/api/national", o),

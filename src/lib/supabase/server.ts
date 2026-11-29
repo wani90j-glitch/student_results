@@ -45,7 +45,7 @@ export async function caller() {
   }
   const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2") return none;
-  const { data: teacher } = await sb.from("teachers").select("id, school_id, display_name").eq("id", user.id).maybeSingle();
+  const { data: teacher } = await sb.from("teachers").select("id, school_id, display_name, subject, settings").eq("id", user.id).maybeSingle();
   if (teacher) return { ...none, role: "teacher" as Role, teacher };
   const { data: m } = await sb.from("school_members").select("school_id, role, status").eq("user_id", user.id).eq("status", "active").neq("role", "teacher").limit(1).maybeSingle();
   if (m) return { ...none, role: "staff" as Role, staff: m };
