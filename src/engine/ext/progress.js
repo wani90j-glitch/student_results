@@ -61,6 +61,7 @@ A.progSave = () => guard(async () => {
   const rows = yearLevels(); if (!rows.length) throw { message: T("لا توجد نتائج اختبارات لهذه السنة بعد.", "No test results this year yet.") };
   const r = await Store.saveProgress({ year: S.settings.year, stage: stageOf(), grade: gradeNoOf(), subject: coreOf(), rows });
   S.hist = null; render();
+  if (Store.publicStats) Store.publicStats().then((p) => { if (p) S.pub = p; }).catch(() => {});
   toast(T(`حُفظ مستوى ${r.saved} طالبة في سجلهن${r.noPin ? ` (${r.noPin} بلا رقم سري لم تُحفظ)` : ""}.`, `Saved the level of ${r.saved} students${r.noPin ? ` (${r.noPin} without a PIN were skipped)` : ""}.`));
 });
 

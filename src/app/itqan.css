@@ -341,3 +341,5 @@ ul.plain{list-style:none;margin:8px 0 0;padding:0;columns:2 220px} ul.plain li{p
 .nlinks{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px} .nlinks .chip{font-size:.74rem}
 @media (max-width:560px){.nrow{grid-template-columns:1fr}}
 .nstage{border:1px dashed var(--gold);border-radius:12px;padding:10px 14px;background:#fffdf7} .nstage h3{margin-top:0}
+.mx-impact{margin-top:18px;display:grid;justify-items:center;gap:6px;text-align:center;background:#e7f0ec;border-radius:16px;padding:18px} .mx-impact b{font-size:clamp(1.8rem,4vw,2.8rem);color:#0e3f3c} .mx-impact span{color:#45605b;max-width:60ch}
+.card.impact{border-inline-start:6px solid var(--gold)}

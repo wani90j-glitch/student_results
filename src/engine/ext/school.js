@@ -107,6 +107,8 @@ renderLanding = function () {
     </section>
     ${figs.length ? `<section class="mx-sec mx-num" id="mx-num"><h2>${T("إتقان في أرقام", "Itqan in numbers")}</h2>
       <div class="mx-figs">${figs.map(([k, n, l]) => `<div class="mx-fig"><i>${mxico(k)}</i><b dir="ltr" data-n="${n}">+${mxNum(n)}</b><span>${l}</span></div>`).join("")}</div>
+      ${c.impact ? `<div class="mx-impact"><b dir="ltr">${fmt(c.impact.before)}% → ${fmt(c.impact.after)}%</b><span>${T(`متوسط درجات الطالبات في المواد المستهدفة بنافس والتحصيلي والقدرات، قبل استخدام إتقان وبعده (${c.impact.teachers} معلمة، ${c.impact.students} طالبة)`, `Students' mean mark in the Nafes, Tahsili and Qudurat target subjects, before and after using Itqan (${c.impact.teachers} teachers, ${c.impact.students} students)`)}</span></div>` : ""}
+      ${c.mastery ? `<div class="mx-impact"><b dir="ltr">${fmt(c.mastery.before)}% → ${fmt(c.mastery.after)}%</b><span>${T(`متوسط إتقان المهارات قبل اختبارات التحسين وبعدها، من سجلات المستوى المحفوظة (${c.mastery.students} سجل طالبة)`, `Mean skill mastery before and after the improvement tests, from the saved level records (${c.mastery.students} student records)`)}</span></div>` : ""}
       <p class="muted mx-note">${T("تُحسب هذه الأرقام تلقائيًا من المنصة، ولا تتضمن أي اسم أو بيانات شخصية.", "These figures are counted automatically by the platform and contain no names or personal data.")}</p></section>` : ""}
     <section class="mx-award" id="mx-awards">
       <div class="mx-award-in">
