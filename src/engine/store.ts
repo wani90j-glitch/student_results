@@ -90,7 +90,7 @@ export function createStore() {
     const cls = new Map(classes.map((c: any) => [c.id, c.teacher_id]));
     st.roster.forEach((s: S) => { const r: any = students.find((x: any) => x.id === s.id); s._teacher = r?.teacher_id || cls.get(r?.class_id); });
     Object.values(st.tests).forEach((t: any) => { const r: any = tests.find((x: any) => x.id === t.id); t._teacher = r?.teacher_id; t._subject = (tname.get(r?.teacher_id) as any)?.subject || ""; });
-    state = { ...st, staff: { role: mem.role, school: mem.schools, schoolId: mem.school_id }, teachers: teachers.map((t: any) => { const st = t.settings || {}; return { id: t.id, name: t.display_name, subject: t.subject || "", grade: t.grade || "", settings: { core: st.core || null, stage: st.stage || null, gradeNo: st.gradeNo || null, domMap: st.domMap || null } }; }) };
+    state = { ...st, staff: { role: mem.role, school: mem.schools, schoolId: mem.school_id }, teachers: teachers.map((t: any) => { const st = t.settings || {}; return { id: t.id, name: t.display_name, subject: t.subject || "", grade: t.grade || "", settings: { core: st.core || null, stage: st.stage || null, gradeNo: st.gradeNo || null, domMap: st.domMap || null, nafesLinks: st.nafesLinks || null } }; }) };
     return state;
   }
 

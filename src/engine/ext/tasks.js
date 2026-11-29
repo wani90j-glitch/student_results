@@ -157,8 +157,8 @@ function setTasksStudent(sid) {
     const msg = st.status === "mastered" ? `<p class="note ok"><b>أحسنتِ! أتقنتِ المهارة.</b>${st.tg != null ? ` الدرجة المعتمدة ${fmt(st.tg)} من ${fmt(max)}.` : ""}</p>`
       : st.status === "retry" ? `<p class="note warn"><b>اقتربتِ! تحتاجين محاولة أخرى.</b> اقرئي ملاحظات التقييم ثم سلّمي نسخة محسّنة.</p>`
       : st.status === "submitted" ? `<p class="note">سلّمتِ عملك، وهو الآن عند المعلمة للمراجعة.</p>` : "";
-    return `<div class="tk"><h5>${esc(T.title)}</h5><p class="muted small">في مهاراتي: ${(T.skills || []).map((id) => esc((sk(id) || {}).name || "")).join("، ")}${T.due ? ` · آخر موعد ${esc(T.due)}` : ""} · أُتقنها عند ${T.mastery}% (${fmt((max * T.mastery) / 100)} من ${fmt(max)})</p>
-      ${msg}<div class="plan" data-keep>${esc(T.desc).replace(/\n/g, "<br>")}</div>
+    return `<div class="tk"><h5>${esc(T.title)}</h5><p class="muted small">في مهاراتي: ${(st.skills || T.skills || []).map((id) => esc((sk(id) || {}).name || "")).join("، ")}${T.due ? ` · آخر موعد ${esc(T.due)}` : ""} · أُتقنها عند ${T.mastery}% (${fmt((max * T.mastery) / 100)} من ${fmt(max)})</p>
+      ${msg}<div class="plan" data-keep>${esc(st.desc || T.desc).replace(/\n/g, "<br>")}</div>
       <p><b>بنود التقييم</b></p>${tsRubricTable(T, st.ev, st.status === "mastered" ? st.tg : null)}${tsFeedback(st.ev)}${st.tnote ? `<p><b>ملاحظة المعلمة:</b> ${esc(st.tnote)}</p>` : ""}
       ${last ? `<p class="muted small">آخر تسليم ${esc(String(last.at).slice(0, 10))} · المحاولات ${(st.subs || []).length}</p>${subThumbs(last)}` : ""}
       ${st.status !== "mastered" && canSubmit ? `<div class="tkup"><label class="fld">${last ? "تسليم محاولة جديدة" : "سلّمي عملك"} (${kinds})<input type="file" id="tsFile-${esc(T.id)}" accept="${TK_ACCEPT[T.del] || TK_ACCEPT.any}"></label>

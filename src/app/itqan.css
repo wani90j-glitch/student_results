@@ -349,3 +349,15 @@ ul.plain{list-style:none;margin:8px 0 0;padding:0;columns:2 220px} ul.plain li{p
 .nmatrix{max-height:70vh} .nmatrix th{position:sticky;top:0;z-index:1} .nmatrix th small{display:block;font-weight:400;font-size:.72rem} .nmatrix td:first-child,.nmatrix th:first-child{position:sticky;inset-inline-start:0;background:#fff;z-index:2;white-space:nowrap} .nmatrix .chip{min-width:34px;text-align:center}
 @media (max-width:560px){.nlists{grid-template-columns:1fr}}
 .nmatrix thead th:first-child{background:#0e3f3c;color:#fff}
+/* the Nafes map */
+.nready{border:1px solid var(--line);border-radius:14px;padding:12px 16px;background:#fbfdfc;margin-bottom:12px} .nready h3{margin-top:0}
+.nmap{display:grid;gap:14px} .ndomain h3{margin:6px 0;color:var(--brand)} .ndomain h4{margin:8px 0 6px;color:var(--brand2);font-size:.92rem}
+.ntiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.ntile{font:inherit;text-align:start;cursor:pointer;border:1px solid var(--line);border-top:5px solid #c9d3cf;border-radius:12px;background:#fff;padding:8px 10px;display:grid;gap:6px;color:var(--ink);transition:box-shadow .15s,transform .15s}
+.ntile:hover{box-shadow:0 6px 16px rgba(14,63,60,.12);transform:translateY(-1px)} .ntile.ok{border-top-color:var(--high)} .ntile.mid{border-top-color:var(--mid)} .ntile.low{border-top-color:var(--low)} .ntile.tick{border-top-color:#5b8def}
+.ntop{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:var(--muted)} .ntop b{font-size:1rem;color:var(--ink)} .ntxt{font-size:.86rem;line-height:1.5}
+.ndots{display:flex;flex-wrap:wrap;gap:4px} .ndots i,.ndot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#d6dcd9;flex:none} .ndots i.ok,.ndot.ok{background:var(--high)} .ndots i.mid,.ndot.mid{background:var(--mid)} .ndots i.low,.ndot.low{background:var(--low)} .ndots i.tick,.ndot.tick{background:#5b8def}
+.nlow{font-size:.75rem;color:var(--low);font-weight:600}
+.ninds.open{list-style:none;padding:0;display:grid;gap:10px} .ninds.open>li{display:grid;grid-template-columns:16px 1fr;gap:8px;border-bottom:1px dashed var(--line);padding-bottom:8px} .ninds.open .ndot{margin-top:7px}
+.nworst li{display:grid;grid-template-columns:auto 1fr minmax(120px,200px) auto;gap:8px;align-items:center;padding:4px 0}
+@media (max-width:560px){.ntiles{grid-template-columns:1fr 1fr}.nworst li{grid-template-columns:1fr}}
