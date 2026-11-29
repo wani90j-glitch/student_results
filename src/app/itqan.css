@@ -335,3 +335,8 @@ ul.plain{list-style:none;margin:8px 0 0;padding:0;columns:2 220px} ul.plain li{p
 .nsec{margin:6px 0 0;color:var(--brand)} .nwrap{display:flex;flex-direction:column;gap:14px}
 .lvl{display:inline-block;min-width:22px;text-align:center;border-radius:6px;background:var(--mint);color:var(--brand);font-weight:700;font-size:.8rem} .lvl.A{background:#e3ecfb;color:#274b8f} .lvl.R{background:#f2e6fa;color:#6a2f8f}
 @media (max-width:560px){.ndom{grid-template-columns:1fr 60px}.ndom .nbar{grid-column:1/-1;grid-row:2}.nsk li{grid-template-columns:auto 1fr}.nsk li .jbar{grid-column:1/-1}}
+/* Nafes learning outcomes */
+.nout summary{cursor:pointer} .nrow{display:grid;grid-template-columns:110px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line)} .ncode{font-weight:700;color:var(--brand2);font-size:.9rem}
+.nouttext{font-weight:600;color:var(--brand);margin:0 0 6px} .ninds{margin:0;padding-inline-start:20px;display:grid;gap:4px} .nind{display:flex;gap:6px;align-items:flex-start;line-height:1.7} .nind.done>span{color:#1e6b47} .nind.done::marker{color:var(--high)}
+.nlinks{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px} .nlinks .chip{font-size:.74rem}
+@media (max-width:560px){.nrow{grid-template-columns:1fr}}

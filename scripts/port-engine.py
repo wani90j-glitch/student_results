@@ -312,6 +312,9 @@ sub("""<p class="muted">جولة من خمس خطوات تشرح الفكرة ك
 
 # 19. the national practice tests of the teacher's stage (Nafes / Qudurat / Tahsili) are offered as test types
 sub("""${["p1", "p2", "final"].map((k) => opt(k, TYPES[k], b.type)).join("")}""", """${testTypesFor().map((k) => opt(k, TYPES[k], b.type)).join("")}""")
+
+# 20. Nafes learning outcomes and indicators (src/engine/ext/outcomes.js)
+sub("""tasks: vTasksM }[r] || vHome;""", """tasks: vTasksM, nafes: vNafes }[r] || vHome;""")
 import glob, os
 # libraries are served by the site itself (works offline-tolerant, no third-party script host)
 code = code.replace("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/", "/vendor/")
