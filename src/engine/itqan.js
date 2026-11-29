@@ -3405,7 +3405,7 @@ function vNafes() {
       <p class="muted small">${T("يُعدّ المؤشر مأخوذًا إذا علّمتِه، أو إذا ارتبط بمهارة من مهاراتك اختُبرت طالباتك فيها (يظهر اسمها تحته مع نسبة الإتقان). الربط اقتراح من تشابه الكلمات.", "An indicator counts as covered when you tick it, or when it matches one of your skills your students were tested on (shown under it with the mastery). The match is a suggestion based on shared words.")}</p>` : `<p class="note">${T("هذه نواتج مادة أخرى في صفك، للاطلاع. تتابع معلمتها ما تم أخذه منها.", "These are another subject's outcomes in your grade, for reference. Its teacher follows what has been covered.")}</p>`}
     ${!c.tested && mine ? `<div class="row wrap"><button class="btn sm ${S.ui.noutAll ? "ghost" : ""}" data-act="noutAll" data-v="0">${T("ما تم أخذه في مادتي", "What my subject covered")}</button><button class="btn sm ${S.ui.noutAll ? "" : "ghost"}" data-act="noutAll" data-v="1">${T(`كل نواتج ${NOUT_GRADE[c.target][0]}`, `All ${NOUT_GRADE[c.target][1]} outcomes`)}</button></div>` : ""}
     </section>
-    <section class="card">${(() => { const M = mine ? noutMeasure() : measureFor({ subj: pick, target: c.target, tests: [], links: {} }); return (mine ? readiness(M, c) : "") + `<h3>${T("خريطة نافس", "The Nafes map")} <small class="muted">· ${T("اضغطي أي بطاقة لتفاصيلها", "tap any tile for its details")}</small></h3>` + nafesMap(M, c, cov, mine); })()}
+    <section class="card">${(() => { const M = mine ? noutMeasure() : measureFor({ subj: pick, target: c.target, tests: [], links: {} }); return (mine ? expectedCard(M, c) + readiness(M, c) : "") + `<h3>${T("خريطة نافس", "The Nafes map")} <small class="muted">· ${T("اضغطي أي بطاقة لتفاصيلها", "tap any tile for its details")}</small></h3>` + nafesMap(M, c, cov, mine); })()}
       <details class="sheet"><summary>${T("القائمة التفصيلية لكل النواتج والمؤشرات", "The detailed list of all outcomes and indicators")}</summary>${body || `<p class="muted">${T("لم يُؤخذ شيء بعد من هذه النواتج. علّمي المؤشرات التي غطّتها مادتك، أو اعرضي كل النواتج.", "Nothing covered yet. Tick the indicators your subject covered, or show all outcomes.")}</p>`}</details></section>`;
 }
 /** Every student in every measured indicator: mastered or not, with the percentage; plus the summary. */
@@ -3568,17 +3568,52 @@ function measureFor({ subj, target, tests, links, skills }) {
 const shortText = (s, n = 9) => { const w = String(s).replace(/[.،]+$/, "").split(/\s+/); return w.slice(0, n).join(" ") + (w.length > n ? "…" : ""); };
 const dotCls = (m, ticked, line) => (m ? (m.mean >= line ? "ok" : m.mean >= 50 ? "mid" : "low") : ticked ? "tick" : "none");
 
+/* ---------- the expected Nafes report, in the same shape as the official card, from the students' results now ---------- */
+/** The official card's sub-domain name for an outcome of the document. */
+function cardDomain(subj, o) {
+  const t = (o.domain || "") + " " + (o.subdomain || "");
+  if (subj === "science") return { life: "علوم الحياة", earth: "علم الأرض والفلك", phys: "العلوم الفيزيائية والكيميائية" }[fieldOf(o.domain)] || o.domain;
+  if (subj === "math") return /الأعداد|العمليات/.test(t) ? "الأعداد والعمليات عليها" : /الجبر/.test(t) ? "الجبر" : /الهندسة|القياس/.test(t) ? "الهندسة والقياس" : /الإحصاء|البيانات|الاحتمال/.test(t) ? "البيانات والاحتمالات" : o.domain;
+  return /المفردات|الدلالات|الألفاظ/.test(t) ? "دلالات الألفاظ" : "استيعاب المقروء";
+}
+const PASS = 65; // passing the minimum mastery = the "high" and "medium" levels together, as on the official card
+function expectedCard(M, c) {
+  if (!M.meas.length) return "";
+  const subj = c.subj, n = M.people.length, pctOf = (x) => Math.round((x / (n || 1)) * 1000) / 10;
+  const dist = [0, 0, 0, 0]; M.people.forEach((p) => dist[levelOf(p.mean)]++);
+  const pass = M.people.filter((p) => p.mean >= PASS).length, mean = M.people.reduce((a, p) => a + p.mean, 0) / (n || 1);
+  // per card sub-domain: each student's mean over its measured indicators
+  const doms = {};
+  M.meas.forEach((m) => { const d = cardDomain(subj, m.o); (doms[d] = doms[d] || []).push(m); });
+  const domRows = Object.entries(doms).map(([name, ms]) => {
+    const per = {}; ms.forEach((m) => Object.entries(m.per).forEach(([sid, p]) => (per[sid] = per[sid] || []).push(p)));
+    const v = Object.entries(per).map(([sid, a]) => ({ sid, p: a.reduce((x, y) => x + y, 0) / a.length }));
+    return { name, n: ms.length, pass: Math.round((v.filter((x) => x.p >= PASS).length / v.length) * 1000) / 10, mean: v.reduce((a, x) => a + x.p, 0) / v.length, below: v.filter((x) => x.p < PASS).sort((a, b) => a.p - b.p) };
+  });
+  // the school's official result, when the card was entered
+  const nf = S.nat && latest(S.nat.rows, "nafes"), off = nf && (nf.data.subjects || {})[subj];
+  const offDom = {}; ((off && off.domains) || []).forEach((d) => d.name && nv(d.v) != null && (offDom[d.name] = nv(d.v)));
+  const offPass = off && off.pass ? (() => { const ys = Object.keys(off.pass).filter((y) => nv(off.pass[y]) != null).sort(); return ys.length ? nv(off.pass[ys[ys.length - 1]]) : null; })() : null;
+  natLoad();
+  const cardDoms = (NAFES_SUBJ[subj] || { d: [] }).d, all = [...cardDoms.filter((d) => doms[d]), ...domRows.map((r) => r.name).filter((d) => !cardDoms.includes(d))];
+  return `<section class="nexp"><div class="hd"><h3>${T("تقرير نافس المتوقع", "Expected Nafes report")} · ${T(NAFES_SUBJ[subj] ? NAFES_SUBJ[subj].t[0] : NOUT_SUBJ[subj][0], NAFES_SUBJ[subj] ? NAFES_SUBJ[subj].t[1] : NOUT_SUBJ[subj][1])} · ${NOUT_GRADE[c.target][0]}</h3><span class="chip tm">${T("تقدير من نتائج طالباتك الآن", "An estimate from your students' results now")}</span></div>
+    <p class="muted small">${T(`بنفس شكل تقرير نافس الرسمي، محسوبًا من إتقان ${n} طالبة في ${M.meas.length} مؤشرًا مقيسًا. «اجتزن الحد الأدنى» = المستويان مرتفع ومتوسط معًا (${PASS}% فأكثر)، كما في التقرير الرسمي.`, `Shaped like the official Nafes report, from ${n} students' mastery in ${M.meas.length} measured indicators. "Passed the minimum" = the high and medium levels together (${PASS}%+), as on the official report.`)}</p>
+    <div class="grid4"><div class="tile"><b>${n}</b><span>${T("طالبة لها نتيجة", "students with a result")}</span></div><div class="tile"><b>${fmt(Math.round(mean * 10) / 10)}</b><span>${T("متوسط درجة الطالبات (من 100)", "students' mean score (of 100)")}</span></div><div class="tile"><b>${pctOf(pass)}%</b><span>${T("نسبة من اجتزن الحد الأدنى للإتقان", "share who passed the minimum mastery")}${offPass != null ? `<br><small>${T("نتيجة المدرسة الرسمية", "school's official result")}: ${fmt(offPass)}%</small>` : ""}</span></div><div class="tile"><b class="lowc">${n - pass}</b><span>${T("طالبة دون الحد الأدنى (خطر التعثر)", "students below the minimum (at risk)")}</span></div></div>
+    <h4>${T("توزيع الطالبات على مستويات الأداء", "Students by performance level")}</h4>${distBar(dist.map(pctOf))}
+    <h4>${T("نسبة من اجتزن الحد الأدنى للإتقان في المجالات الفرعية", "Share who passed the minimum, by sub-domain")}</h4>
+    <div class="nexpd">${all.map((name) => { const r = domRows.find((x) => x.name === name); return `<div class="nexprow"><span class="nexpn">${esc(name)} <small class="muted">· ${r.n} ${T("مؤشر", "ind.")}</small></span>
+      <span class="nexpb"><span class="nbar"><i class="${band(r.pass)}" style="width:${Math.max(2, r.pass)}%"></i></span><b>${fmt(r.pass)}%</b><small class="muted">${T("متوقع", "expected")}</small></span>
+      ${offDom[name] != null ? `<span class="nexpb off"><span class="nbar"><i style="width:${Math.max(2, offDom[name])}%"></i></span><b>${fmt(offDom[name])}%</b><small class="muted">${T("الرسمي", "official")}</small></span>` : `<span></span>`}
+      ${r.below.length ? `<details class="nbelow"><summary>${T(`دون الحد الأدنى في هذا المجال: ${r.below.length}`, `Below the minimum here: ${r.below.length}`)}</summary><ul class="plain">${r.below.map((v) => { const s1 = stu(v.sid); return s1 ? `<li>${nm(s1)} <small class="muted">${esc(s1.cls)} · ${fmt(Math.round(v.p))}%</small></li>` : ""; }).join("")}</ul></details>` : `<span class="chip ok">${T("اجتزنه كلهن", "All passed")}</span>`}</div>`; }).join("")}
+      ${cardDoms.filter((d) => !doms[d]).map((d) => `<div class="nexprow none"><span class="nexpn">${esc(d)}</span><span class="muted small">${T("لم تُقَس مؤشراته بعد", "not measured yet")}</span>${offDom[d] != null ? `<span class="nexpb off"><span class="nbar"><i style="width:${Math.max(2, offDom[d])}%"></i></span><b>${fmt(offDom[d])}%</b><small class="muted">${T("الرسمي", "official")}</small></span>` : "<span></span>"}<span></span></div>`).join("")}</div>
+    ${n - pass ? `<div class="row wrap"><button class="btn" data-act="noutBulk">${T(`إرسال نشاط فردي لكل طالبة حسب ما لم تتقنه`, `Send each student her own activity for what she has not mastered`)}</button></div>` : ""}</section>`;
+}
+
 /* ---------- readiness summary (teacher) ---------- */
 function readiness(M, c) {
   if (!M.meas.length) return "";
-  const dist = [0, 0, 0, 0]; M.people.forEach((p) => dist[levelOf(p.mean)]++);
-  const n = M.people.length, pctOf = (x) => Math.round((x / n) * 1000) / 10, weakIn = M.people.filter((p) => p.weak.length).length;
   const worst = M.meas.slice().sort((a, b) => a.mean - b.mean).slice(0, 3);
-  return `<div class="nready"><h3>${T("استعداد طالباتك لنافس", "Your students' readiness for Nafes")} <small class="muted">· ${T(NOUT_SUBJ[c.subj][0], NOUT_SUBJ[c.subj][1])} · ${NOUT_GRADE[c.target][0]}</small></h3>
-    ${distBar(dist.map(pctOf))}
-    <p class="muted small">${T(`توزيع ${n} طالبة على المستويات بحسب متوسط إتقانها في ${M.meas.length} مؤشرًا مقيسًا: مرتفع 80% فأكثر، متوسط 65% إلى أقل من 80%، منخفض 50% إلى أقل من 65%، منخفض جدًا أقل من 50%.`, `${n} students by their mean mastery in ${M.meas.length} measured indicators: high 80%+, medium 65% to under 80%, low 50% to under 65%, very low under 50%.`)}</p>
-    ${worst.length ? `<p><b>${T("أضعف المؤشرات الآن", "Weakest indicators now")}:</b> ${worst.map((m) => `<button class="lnk" data-act="noutOpen" data-id="${esc(m.o.id || m.o.code)}"><bdi dir="ltr">${esc(m.o.code)}</bdi> ${esc(shortText(m.t, 6))} (${fmt(Math.round(m.mean))}%)</button>`).join(" · ")}</p>` : ""}
-    <div class="row wrap">${weakIn ? `<button class="btn" data-act="noutBulk">${T(`إرسال نشاط فردي لكل طالبة حسب ما لم تتقنه (${weakIn})`, `Send each student her own activity for what she has not mastered (${weakIn})`)}</button>` : `<span class="chip ok">${T("أتقنت كل الطالبات المؤشرات المقيسة", "All students mastered the measured indicators")}</span>`}</div></div>`;
+  return `<div class="nready"><b>${T("أضعف المؤشرات الآن", "Weakest indicators now")}:</b> ${worst.map((m) => `<button class="lnk" data-act="noutOpen" data-id="${esc(m.o.id || m.o.code)}"><bdi dir="ltr">${esc(m.o.code)}</bdi> ${esc(shortText(m.t, 6))} (${fmt(Math.round(m.mean))}%)</button>`).join(" · ")}</div>`;
 }
 
 /* ---------- the map ---------- */

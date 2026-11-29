@@ -361,3 +361,8 @@ ul.plain{list-style:none;margin:8px 0 0;padding:0;columns:2 220px} ul.plain li{p
 .ninds.open{list-style:none;padding:0;display:grid;gap:10px} .ninds.open>li{display:grid;grid-template-columns:16px 1fr;gap:8px;border-bottom:1px dashed var(--line);padding-bottom:8px} .ninds.open .ndot{margin-top:7px}
 .nworst li{display:grid;grid-template-columns:auto 1fr minmax(120px,200px) auto;gap:8px;align-items:center;padding:4px 0}
 @media (max-width:560px){.ntiles{grid-template-columns:1fr 1fr}.nworst li{grid-template-columns:1fr}}
+/* the expected Nafes report */
+.nexp{border:2px solid var(--brand2);border-radius:16px;padding:14px 18px;margin-bottom:14px;background:#fff} .nexp h3{margin:0} .nexp h4{margin:12px 0 6px}
+.nexpd{display:grid;gap:8px} .nexprow{display:grid;grid-template-columns:minmax(160px,1.1fr) 1fr 1fr minmax(140px,auto);gap:10px;align-items:center;border-bottom:1px dashed var(--line);padding:6px 0} .nexprow.none{opacity:.7}
+.nexpb{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center} .nexpb.off .nbar i{background:#8a9592}
+@media (max-width:700px){.nexprow{grid-template-columns:1fr}}
