@@ -117,32 +117,26 @@ function noutMeasure() {
   return measureFor({ subj: c.subj, target: c.target, tests: testsSorted().filter((t) => t.results && Object.keys(t.results).length), links: S.settings.nafesLinks || {}, skills: testedSkills() });
 }
 
-/* ---------- an individual activity for each student, to her private page ---------- */
-function activityFor(p) {
-  const top = p.weak.slice(0, 5);
-  return { skills: [...new Set(top.flatMap((w) => w.m.ids))], desc: T("نشاطكِ الخاص لإتقان مؤشرات نافس التي تحتاجينها:", "Your own activity for the Nafes indicators you need:") + "\n" + top.map((w) => `• ${w.m.t} (${T("إتقانكِ الآن", "now")} ${Math.round(w.p)}%)`).join("\n") + "\n\n" + T("نفّذي نشاطًا قصيرًا (رسمًا أو تجربة أو شرحًا مسجّلًا أو حل أسئلة) يوضّح كل مؤشر بمثال من حياتكِ، ثم سلّميه هنا. تراجعه معلمتكِ حتى تتقنيه.", "Do a short activity (a drawing, an experiment, a recorded explanation or solved questions) showing each indicator with an example from your life, then hand it in here. Your teacher reviews it until you master it.") };
+/* ---------- an activity in ONE indicator the teacher chooses, so the student is not scattered ---------- */
+function activityPick(M, only) {
+  const list = M.meas.filter((m) => m.below.length && (!only || m.per[only] != null && m.per[only] < M.line)).sort((a, b) => b.below.length - a.below.length || a.mean - b.mean);
+  if (!list.length) return toast(T("لا يوجد مؤشر دون الإتقان.", "No indicator is below mastery."));
+  modal(`<h3>${T("نشاط في مؤشر واحد", "An activity in one indicator")}</h3>
+    <p>${T("اختاري مؤشرًا واحدًا، فتصل الطالبات اللاتي لم يتقنّه نشاطٌ فيه وحده، حتى لا تتشتت الطالبة. ترى كل طالبة نسبتها هي في المؤشر على صفحتها الخاصة.", "Choose one indicator; the students who have not mastered it get an activity in it alone, so no student is scattered. Each sees her own percentage on her private page.")}</p>
+    <div class="nlinkpick">${list.map((m, n) => `<label class="npick"><input type="radio" name="acInd" value="${esc(m.k)}" ${n === 0 ? "checked" : ""}><span><bdi dir="ltr">${esc(m.o.code)}</bdi> ${esc(m.t)}<small class="muted"> · ${T("إتقان", "mastery")} ${fmt(Math.round(m.mean))}% · ${only ? T("هذه الطالبة", "this student") + " " + fmt(Math.round(m.per[only])) + "%" : T(`لم يتقنّه ${m.below.length}`, `${m.below.length} not yet`)}</small></span></label>`).join("")}</div>
+    <div class="row end"><button class="btn ghost" data-act="close">${T("إلغاء", "Cancel")}</button><button class="btn" data-act="noutPickGo" data-only="${esc(only || "")}">${T("التالي: صياغة النشاط وبنود تقييمه", "Next: write the activity and its rubric")}</button></div>`, true);
 }
-function activityModal(list) {
-  const d0 = tsDefault([...new Set(list.flatMap((p) => p.weak.slice(0, 5).flatMap((w) => w.m.ids)))]);
-  modal(`<h3>${T("نشاط فردي لإتقان مؤشرات نافس", "An individual activity for the Nafes indicators")}</h3>
-    <p>${T(`يصل إلى صفحة كل طالبة على الخاص نشاطٌ خاص بها، فيه المؤشرات التي لم تتقنها هي (حتى 5 مؤشرات، الأضعف أولًا) مع نسبتها في كل مؤشر. لا ترى الطالبة نشاط زميلاتها.`, `Each student gets, on her private page, her own activity with the indicators she has not mastered (up to 5, weakest first) and her percentage in each. No student sees another's activity.`)}</p>
-    <p class="note">${T(`سيُرسل إلى ${list.length} طالبة.`, `It will go to ${list.length} students.`)}</p>
-    <details class="sheet"><summary>${T("مثال لما تراه طالبة", "What one student sees")}</summary><div class="plan">${esc(activityFor(list[0]).desc).replace(/\n/g, "<br>")}</div></details>
-    <label class="fld">${T("عنوان النشاط", "Activity title")}<input id="acTitle" value="${esc(T("نشاطي لإتقان مؤشرات نافس", "My activity for the Nafes indicators"))}"></label>
-    <div class="row wrap"><label class="fld sm">${T("ما تُسلّمه الطالبة", "What she hands in")}<select id="acDel">${Object.entries(TK_DEL).map(([k, v]) => opt(k, v, "any")).join("")}</select></label><label class="fld sm">${T("آخر موعد", "Due")}<input id="acDue" type="date"></label></div>
-    <div class="row end"><button class="btn ghost" data-act="close">${T("إلغاء", "Cancel")}</button><button class="btn" data-act="noutBulkSend" data-sids="${esc(list.map((p) => p.sid).join(","))}">${T("إرسال", "Send")}</button></div>`, true);
-  activityModal.rubric = d0.rubric;
-}
-A.noutBulk = () => { const M = noutMeasure(), list = M.people.filter((p) => p.weak.length).sort((a, b) => a.mean - b.mean); if (!list.length) return toast(T("لا توجد طالبة دون الإتقان.", "No student is below mastery.")); activityModal(list); };
-A.noutOne = (el) => { const M = noutMeasure(), p = M.people.find((x) => x.sid === el.dataset.s); if (!p || !p.weak.length) return toast(T("أتقنت هذه الطالبة كل المؤشرات المقيسة.", "This student mastered all the measured indicators.")); activityModal([p]); };
-A.noutBulkSend = (el) => guard(async () => {
-  const M = noutMeasure(), want = new Set(el.dataset.sids.split(",")), list = M.people.filter((p) => want.has(p.sid) && p.weak.length);
-  const students = {}; list.forEach((p) => { const a = activityFor(p); students[p.sid] = { status: "assigned", tg: null, tnote: "", ev: null, subs: [], desc: a.desc, skills: a.skills }; });
-  const id = uid("ts"), skills = [...new Set(list.flatMap((p) => students[p.sid].skills))];
-  const T0 = { id, title: ($("#acTitle").value || "").trim() || "نشاط نافس", desc: T("نشاط فردي لإتقان مؤشرات نافس.", "Individual activity for the Nafes indicators."), del: $("#acDel").value, due: $("#acDue").value || "", rubric: activityModal.rubric || tsDefault(skills).rubric, skills, mastery: masteryLine(), target: { kind: "picked", cls: "", group: 0, nafes: true }, at: new Date().toISOString(), students };
-  await Store.set("tasks/" + id, T0); S.tasks[id] = T0; A.close(); render();
-  toast(T(`أُرسل النشاط إلى صفحات ${list.length} طالبة.`, `The activity was sent to ${list.length} students' pages.`));
-});
+A.noutBulk = () => activityPick(noutMeasure(), null);
+A.noutOne = (el) => activityPick(noutMeasure(), el.dataset.s);
+A.noutPickGo = (el) => {
+  const k = (document.querySelector('#modal input[name="acInd"]:checked') || {}).value, M = noutMeasure(), m = M.byKey[k]; if (!m) return;
+  const only = el.dataset.only, sids = only ? [only] : m.below, c = noutCtx(), d0 = tsDefault(m.ids);
+  TSD = { kind: "picked", cls: "", group: 0, mastery: M.line, skills: m.ids.slice(), picked: sids.slice(), allSkills: true, ...d0,
+    title: T("نشاطي لإتقان مؤشر نافس", "My activity for a Nafes indicator"),
+    desc: T(`نشاط في مؤشر واحد من مؤشرات نافس (${NOUT_GRADE[c.target][0]}):`, `An activity in one Nafes indicator:`) + "\n• " + m.t + "\n\n" + T("نفّذي نشاطًا قصيرًا (رسمًا أو تجربة أو شرحًا مسجّلًا أو حل أسئلة) يوضّح هذا المؤشر بمثال من حياتكِ، ثم سلّميه هنا. يُقيَّم عملكِ ببنود التقييم، وتراجعه معلمتكِ حتى تتقنيه.", "Do a short activity (a drawing, an experiment, a recorded explanation or solved questions) showing this indicator with an example from your life, then hand it in here. It is assessed with the rubric and your teacher reviews it until you master it."),
+    personal: Object.fromEntries(sids.map((sid) => [sid, T(`إتقانكِ الآن في هذا المؤشر: ${Math.round(m.per[sid])}%، والمطلوب ${M.line}%.`, `Your mastery now: ${Math.round(m.per[sid])}%; the target is ${M.line}%.`)])) };
+  modal(tsForm(), true);
+};
 
 /* ---------- the school: Nafes indicators summary from every teacher of a target subject ---------- */
 function natOutcomesSummary() {

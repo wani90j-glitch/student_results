@@ -111,6 +111,8 @@ A.tsSave = () => guard(async () => {
   if (!ids.length) throw { message: "لا توجد طالبة تُرسل إليها المهمة." };
   const old = d.editing ? S.tasks[d.editing] : null, id = old ? old.id : uid("ts");
   const students = {}; ids.forEach((sid) => (students[sid] = (old && old.students[sid]) || { status: "assigned", tg: null, tnote: "", ev: null, subs: [] }));
+  // an individual activity: each student also sees her own line (e.g. her mastery in the chosen Nafes indicator)
+  if (d.personal) ids.forEach((sid) => { if (d.personal[sid]) students[sid] = { ...students[sid], desc: d.desc.trim() + "\n\n" + d.personal[sid] }; });
   const T = { id, title: d.title.trim(), desc: d.desc.trim(), del: d.del, due: d.due || "", rubric: rb, skills: d.skills.slice(), mastery: d.mastery, target: { kind: d.kind, cls: d.cls || "", group: +d.group || 0 }, at: (old && old.at) || new Date().toISOString(), students };
   await Store.set("tasks/" + id, T); S.tasks[id] = T; A.close(); if (route() !== "tasks") location.hash = "tasks"; render();
 }, "أُرسلت المهمة الأدائية إلى صفحات الطالبات.");

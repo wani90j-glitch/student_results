@@ -315,6 +315,9 @@ sub("""${["p1", "p2", "final"].map((k) => opt(k, TYPES[k], b.type)).join("")}"""
 
 # 20. Nafes learning outcomes and indicators (src/engine/ext/outcomes.js)
 sub("""tasks: vTasksM }[r] || vHome;""", """tasks: vTasksM, nafes: vNafes }[r] || vHome;""")
+
+# 21. students' works page (src/engine/ext/works.js)
+sub("""tasks: vTasksM, nafes: vNafes }[r] || vHome;""", """tasks: vTasksM, nafes: vNafes, works: vWorks }[r] || vHome;""")
 import glob, os
 # libraries are served by the site itself (works offline-tolerant, no third-party script host)
 code = code.replace("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/", "/vendor/")
@@ -328,6 +331,7 @@ out = f"""// @ts-nocheck
  * Do not edit by hand: change the port script (or the original) and regenerate, so the port stays traceable.
  */
 import {{ itemAnalysis, blueprint, trends, alphaBand, distractors, bankStats, qualityRank }} from "@/lib/calc/items";
+import qrcode from "qrcode-generator";
 export function boot(Store) {{
   if (window.__itqanBooted) return; window.__itqanBooted = true;
   const DATA = {{ skills: [], bank: [], logos: {{}}, qimg: {{}} }};

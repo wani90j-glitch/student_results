@@ -301,6 +301,9 @@ export function createStore() {
       return { ...st, imps: st.imps };
     },
 
+    /* ---- the achievement file for the evaluation committee ---- */
+    async savePortfolio(snap: unknown) { const r = await fetch("/api/portfolio", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(snap) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw { message: "تعذّر حفظ ملف الإنجاز." }; return j; },
+
     /* ---- Nafes indicators covered by the other teachers of my subject and stage ---- */
     nafesCoverage: () => api("/api/nafes-coverage"),
 

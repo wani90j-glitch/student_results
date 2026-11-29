@@ -210,6 +210,7 @@ A.noutTask = (el) => {
   if (!ids.length || !below.length) return toast(T("لا توجد طالبات دون الإتقان في هذا المؤشر.", "No student is below mastery in this indicator."));
   const d0 = tsDefault(ids);
   TSD = { kind: "picked", cls: "", group: 0, mastery: line, skills: ids, picked: below, allSkills: true, ...d0,
+    personal: Object.fromEntries(below.map((sid) => [sid, T(`إتقانكِ الآن في هذا المؤشر: ${Math.round(per[sid].reduce((x, y) => x + y, 0) / per[sid].length)}%، والمطلوب ${line}%.`, `Your mastery now: ${Math.round(per[sid].reduce((x, y) => x + y, 0) / per[sid].length)}%; the target is ${line}%.`)])),
     desc: d0.desc + "\n\n" + T(`مؤشر نافس (${NOUT_GRADE[c.target || o.grade][0]}): ${o.indicators[+i]}`, `Nafes indicator: ${o.indicators[+i]}`) };
   modal(tsForm(), true);
 };

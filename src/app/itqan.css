@@ -366,3 +366,10 @@ ul.plain{list-style:none;margin:8px 0 0;padding:0;columns:2 220px} ul.plain li{p
 .nexpd{display:grid;gap:8px} .nexprow{display:grid;grid-template-columns:minmax(160px,1.1fr) 1fr 1fr minmax(140px,auto);gap:10px;align-items:center;border-bottom:1px dashed var(--line);padding:6px 0} .nexprow.none{opacity:.7}
 .nexpb{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center} .nexpb.off .nbar i{background:#8a9592}
 @media (max-width:700px){.nexprow{grid-template-columns:1fr}}
+/* students' works and the achievement file */
+.wks{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px} .wk{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:6px;align-content:start} .wk header{display:flex;flex-wrap:wrap;gap:6px;align-items:center} .wkt{margin:0;font-weight:600;color:var(--brand)} .wkfb{margin:0}
+.wk .tkth img{max-height:90px}
+.pfqr{display:grid;justify-items:center;gap:6px}
+.npick{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed var(--line)}
+.pf{max-width:980px;margin:0 auto;padding:16px;display:grid;gap:14px;font-family:var(--font);color:var(--ink)} .pf-head{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-bottom:4px solid #c9962b;padding-bottom:10px} .pf-head b{color:#0e3f3c;font-size:1.3rem}
+.pf h1{margin:0;color:#0e3f3c} .pf-samples{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px} .pf-samples figure{margin:0;border:1px solid var(--line);border-radius:12px;padding:8px} .pf-samples img{width:100%;border-radius:8px} .pf-foot{text-align:center;color:var(--muted)}
